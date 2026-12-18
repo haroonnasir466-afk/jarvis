@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JARVIS</title>
+<meta name="description" content="Khan Jee's personal voice assistant">
+<meta name="theme-color" content="#04070b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#04070b;--glass:rgba(14,26,38,.62);--edge:rgba(79,209,255,.22);--ink:#e8f6ff;--dim:#7f97a8;--acc:#4fd1ff;--acc2:#2a7fff;--ok:#38e0a0;--hot:#ffb347}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:radial-gradient(1200px 700px at 30% 35%,rgba(42,127,255,.16),transparent 60%),radial-gradient(900px 600px at 85% 90%,rgba(79,209,255,.08),transparent 60%),
+  linear-gradient(rgba(79,209,255,.045) 1px,transparent 1px) 0 0/42px 42px,linear-gradient(90deg,rgba(79,209,255,.045) 1px,transparent 1px) 0 0/42px 42px,var(--bg)}
+h1,h2,.num{font-family:"Chakra Petch",Inter,sans-serif;margin:0}
+h2{font-size:15px;font-weight:600;color:var(--acc);margin-bottom:10px;letter-spacing:.04em}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--edge);background:rgba(79,209,255,.06);border-radius:10px;min-height:44px;padding:0 14px}
+button:hover{background:rgba(79,209,255,.14);border-color:rgba(79,209,255,.5)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{background:rgba(3,8,14,.7);border:1px solid var(--edge);border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
+.dim{color:var(--dim)}
+.glass{position:relative;background:var(--glass);border:1px solid var(--edge);border-radius:14px;padding:16px}
+.glass::before,.glass::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--acc);pointer-events:none}
+.glass::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:14px}
+.glass::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:14px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(16px,3vw);border-bottom:1px solid var(--edge);background:rgba(4,7,11,.6)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{font-size:24px;font-weight:700;letter-spacing:.22em}
+#pill{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);padding:4px 12px;border:1px solid var(--edge);border-radius:99px}
+#dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#clock{margin-left:auto;text-align:right;line-height:1.15;font-family:"Chakra Petch",sans-serif}
+#time{font-size:22px;font-weight:600}
+#date{font-size:13px;color:var(--dim)}
+main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{display:flex;flex-direction:column;align-items:center;padding:18px max(16px,3vw) 22px}
+#core{width:min(420px,82vw);aspect-ratio:1;border:0;background:none;padding:0;border-radius:50%}
+#core:hover{background:none}
+#core canvas{width:100%;height:100%;display:block}
+#state{font-family:"Chakra Petch",sans-serif;font-size:15px;color:var(--acc);margin-top:-6px}
+#sub{font-size:19px;line-height:1.45;text-align:center;max-width:640px;min-height:56px;margin:10px 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+#heard{font-size:15px;color:var(--ok);min-height:22px;text-align:center;max-width:640px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 12px}
+#chips button{font-size:14px;border-radius:99px}
+#ask{display:flex;gap:8px;width:100%;max-width:640px}
+#ask input{flex:1}
+#send{background:linear-gradient(135deg,var(--acc2),var(--acc));border:0;color:#02121c;font-weight:600}
+details#hist{width:100%;max-width:640px;margin-top:14px}
+details#hist summary{cursor:pointer;color:var(--dim);font-size:14px;padding:6px 0}
+#log{max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-top:6px}
+.msg{padding:9px 13px;border-radius:12px;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.me{align-self:flex-end;background:rgba(42,127,255,.18);border:1px solid rgba(42,127,255,.35)}
+.jv{align-self:flex-start;background:var(--glass);border:1px solid var(--edge)}
+#side{padding:18px max(16px,3vw) 24px;display:flex;flex-direction:column;gap:16px}
+#gauge{display:flex;align-items:center;gap:18px}
+#gauge svg{width:120px;height:120px;flex:none}
+#earned{font-size:38px;font-weight:700;line-height:1.05}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row input{flex:1 1 120px}
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid rgba(79,209,255,.12);font-size:15px}
+li span{flex:1}
+li .x{min-height:36px;min-width:36px;padding:0;border-radius:8px;color:var(--dim);background:none;border-color:transparent}
+li input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--ok)}
+li.done span{color:var(--dim);text-decoration:line-through}
+.tag{font-size:13px;padding:1px 9px;border-radius:99px;border:1px solid rgba(79,209,255,.35);color:var(--acc);flex:none}
+.tag.study{border-color:rgba(56,224,160,.4);color:var(--ok)}
+.empty{font-size:14px;color:var(--dim);margin:6px 0 0}
+#wake{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(2,5,9,.85);backdrop-filter:blur(6px);border:0;border-radius:0;color:var(--ink);text-align:center;padding:24px}
+#wake:hover{background:rgba(2,5,9,.85)}
+#wake b{display:block;font-family:"Chakra Petch",sans-serif;font-size:clamp(30px,6vw,46px);letter-spacing:.14em;color:var(--acc);margin-bottom:8px}
+#wake span{color:var(--dim)}
+dialog{border:1px solid var(--edge);border-radius:16px;background:#08111a;color:var(--ink);padding:20px;width:min(480px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog label{display:block;font-size:14px;color:var(--dim);margin:12px 0 4px}
+dialog select,dialog input{width:100%}
+dialog input[type=range]{padding:0}
+dialog p{font-size:14px;color:var(--dim);margin:8px 0 0}
+dialog a{color:var(--acc)}
+dialog .row{justify-content:flex-end}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#4fd1ff" stroke-width="1.5" stroke-dasharray="6 3"/><circle cx="15" cy="15" r="7" fill="none" stroke="#4fd1ff" stroke-width="2"/><circle cx="15" cy="15" r="3" fill="#e8f6ff"/></svg>
+    <h1>JARVIS</h1>
+  </div>
+  <div id="pill"><span id="dot"></span><span id="pillTxt">Online</span></div>
+  <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
+  <button id="setBtn">Settings</button>
+</header>
+
+<button id="wake" type="button"><div><b>JARVIS</b><span>Tap anywhere to wake him. Then just talk.</span></div></button>
+
+<main>
+<section id="stage">
+  <button id="core" aria-label="JARVIS core"><canvas id="cv"></canvas></button>
+  <div id="state">Standing by</div>
+  <div id="sub" aria-live="polite"></div>
+  <div id="heard"></div>
+  <div id="chips">
+    <button data-q="Give me my briefing. Where do I stand on the 10K mission, and what should I do next?">Brief me</button>
+    <button data-q="Let's build a realistic plan for my first 10,000 dollars. Ask me what you need to know first.">Plan my $10K</button>
+    <button data-q="I want to study. Ask me which subject and topic, then teach me step by step.">Study session</button>
+    <button data-q="Quiz me, one question at a time, on a subject I pick.">Quiz me</button>
+  </div>
+  <form id="ask">
+    <input id="q" autocomplete="off" placeholder="Or type to JARVIS…" aria-label="Message to JARVIS">
+    <button id="send" type="submit">Send</button>
+  </form>
+  <details id="hist"><summary>Conversation</summary><div id="log"></div></details>
+</section>
+
+<aside id="side">
+  <div class="glass">
+    <h2>Mission · first $10,000</h2>
+    <div id="gauge">
+      <svg viewBox="0 0 130 130" aria-hidden="true">
+        <circle cx="65" cy="65" r="54" fill="none" stroke="rgba(79,209,255,.12)" stroke-width="10"/>
+        <circle id="arc" cx="65" cy="65" r="54" fill="none" stroke="url(#gr)" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 340" transform="rotate(-90 65 65)" style="transition:stroke-dasharray .8s"/>
+        <defs><linearGradient id="gr"><stop offset="0" stop-color="#2a7fff"/><stop offset="1" stop-color="#4fd1ff"/></linearGradient></defs>
+        <text id="pct" x="65" y="72" text-anchor="middle" fill="#e8f6ff" font-family="'Chakra Petch', sans-serif" font-size="22" font-weight="600">0%</text>
+      </svg>
+      <div><div class="num" id="earned">$0</div><div class="dim" id="earnedSub">of $10,000</div></div>
+    </div>
+    <ul id="inc"></ul>
+    <form class="row" id="incForm">
+      <input id="incAmt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount $" aria-label="Amount in dollars">
+      <input id="incSrc" placeholder="From (client, product…)" aria-label="Source">
+      <button type="submit">Log</button>
+    </form>
+  </div>
+  <div class="glass">
+    <h2>Tasks</h2>
+    <ul id="tasks"></ul>
+    <form class="row" id="taskForm">
+      <input id="taskTxt" placeholder="New task" aria-label="New task">
+      <select id="taskArea" aria-label="Area"><option value="money">Money</option><option value="study">Study</option><option value="other">Other</option></select>
+      <button type="submit">Add</button>
+    </form>
+  </div>
+  <div class="glass">
+    <h2>What JARVIS knows about you</h2>
+    <ul id="mem"></ul>
+  </div>
+</aside>
+</main>
+
+<dialog id="dlg">
+  <h2>JARVIS settings</h2>
+  <label for="sProvider">Brain</label>
+  <select id="sProvider">
+    <option value="gemini">Google Gemini (free tier)</option>
+    <option value="claude">Claude (needs API credit)</option>
+  </select>
+  <div id="gemBox">
+    <label for="sGemKey">Gemini API key</label>
+    <input id="sGemKey" type="password" autocomplete="off" placeholder="Paste your key from aistudio.google.com">
+    <label for="sGemModel">Gemini model</label>
+    <input id="sGemModel" autocomplete="off">
+    <p>Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. If the model name stops working, copy a current "Flash" model name from AI Studio.</p>
+  </div>
+  <div id="claBox">
+    <label for="sClaKey">Claude API key</label>
+    <input id="sClaKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+    <label for="sClaModel">Claude model</label>
+    <input id="sClaModel" autocomplete="off">
+  </div>
+  <label for="sVoice">Voice</label>
+  <select id="sVoice"></select>
+  <label for="sPitch">Depth (lower is deeper)</label>
+  <input id="sPitch" type="range" min="0.5" max="1.2" step="0.05">
+  <label for="sRate">Speed</label>
+  <input id="sRate" type="range" min="0.7" max="1.3" step="0.05">
+  <label for="sLang">Listening accent</label>
+  <select id="sLang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India / Pakistan)</option></select>
+  <p>Your keys and everything JARVIS remembers stay on this device only.</p>
+  <div class="row">
+    <button id="sTest" type="button">Test voice</button>
+    <button id="sDone" type="button">Save</button>
+  </div>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '$' + Number(n).toLocaleString('en-US', {maximumFractionDigits: 2});
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const uid = () => Math.random().toString(36).slice(2, 8);
+const NAME = 'Khan Jee';
+
+/* ---------- saved on this device ---------- */
+const load = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k)) || {}); } catch (e) { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const S = load('jarvis-state', { income: [], tasks: [], memory: [], chat: [] });
+const C = load('jarvis-settings', { provider: 'gemini', gemKey: '', gemModel: 'gemini-flash-latest', claKey: '', claModel: 'claude-haiku-5-5', voice: 'auto', pitch: 0.85, rate: 0.95, lang: 'en-US' });
+const saveS = () => keep('jarvis-state', S);
+const saveC = () => keep('jarvis-settings', C);
+
+/* ---------- mode ---------- */
+let mode = 'idle';
+const LABEL = { idle: 'Standing by', listening: 'Listening · just talk', thinking: 'Thinking…', speaking: 'Speaking · tap to cut in', asleep: 'Paused · tap anywhere to talk' };
+const setMode = m => { mode = m; $('state').textContent = LABEL[m]; $('pillTxt').textContent = m === 'idle' ? 'Online' : LABEL[m].split(' ·')[0]; };
+
+/* ---------- clock ---------- */
+const tick = () => { const d = new Date(); $('time').textContent = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); $('date').textContent = d.toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long'}); };
+tick(); setInterval(tick, 10000);
+
+/* ---------- core animation ---------- */
+const cv = $('cv'), cx = cv.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let amp = 0;
+const bars = Array.from({length: 96}, () => ({ ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.6 }));
+const dots = Array.from({length: 40}, () => ({ a: Math.random() * 6.28, r: 0.7 + Math.random() * 0.28, s: (Math.random() - 0.5) * 0.004, z: 0.5 + Math.random() * 1.5 }));
+function fit(){ const r = cv.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); cv.width = r.width * k; cv.height = r.height * k; }
+const coreRO = new ResizeObserver(fit); coreRO.observe(cv);
+function draw(t){
+  const w = cv.width, c = w / 2, R = w * 0.44, u = w / 400;
+  cx.clearRect(0, 0, w, w);
+  const target = mode === 'speaking' ? 0.6 + 0.4 * Math.abs(Math.sin(t / 110) * Math.sin(t / 270)) : mode === 'listening' ? 0.4 + 0.15 * Math.sin(t / 180) : mode === 'thinking' ? 0.3 : 0.1;
+  amp += (target - amp) * 0.1;
+  const col = mode === 'listening' ? '56,224,160' : mode === 'thinking' ? '255,179,71' : '79,209,255';
+  const rgba = a => `rgba(${col},${a})`;
+  const g = cx.createRadialGradient(c, c, 0, c, c, R * 0.62);
+  g.addColorStop(0, rgba(0.9)); g.addColorStop(0.25, rgba(0.35 + amp * 0.3)); g.addColorStop(1, rgba(0));
+  cx.fillStyle = g; cx.beginPath(); cx.arc(c, c, R * 0.62, 0, 6.283); cx.fill();
+  const rot = still ? 0 : t / 9000;
+  cx.strokeStyle = rgba(0.35); cx.lineWidth = 1.2 * u;
+  for (let i = 0; i < 120; i++) { const a = rot + i * 6.283 / 120, l = i % 10 ? 6 : 14;
+    cx.beginPath(); cx.moveTo(c + Math.cos(a) * R, c + Math.sin(a) * R); cx.lineTo(c + Math.cos(a) * (R - l * u), c + Math.sin(a) * (R - l * u)); cx.stroke(); }
+  [[0.88, 0.5, 3, 3, 0.55], [0.8, -0.8, 1.5, 24, 0.5], [0.72, 1.3, 4, 2, 0.7]].forEach(([r, sp, lw, segs, fill], i) => {
+    const a0 = still ? 0 : t / 1000 * sp * (mode === 'thinking' ? 2.6 : 1);
+    cx.lineWidth = lw * u; cx.strokeStyle = rgba(0.4 + i * 0.15 + amp * 0.3);
+    for (let s = 0; s < segs; s++) { const a = a0 + s * 6.283 / segs; cx.beginPath(); cx.arc(c, c, R * r, a, a + 6.283 / segs * fill); cx.stroke(); }
+  });
+  cx.lineWidth = 2.2 * u; cx.lineCap = 'round';
+  bars.forEach((b, i) => { const a = i * 6.283 / bars.length - 1.57;
+    const h = (3 + amp * 26 * (0.45 + 0.55 * Math.abs(Math.sin(t / 1000 * b.sp * 6 + b.ph)))) * u, r0 = R * 0.6;
+    cx.strokeStyle = rgba(0.35 + amp * 0.6);
+    cx.beginPath(); cx.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); cx.lineTo(c + Math.cos(a) * (r0 + h), c + Math.sin(a) * (r0 + h)); cx.stroke(); });
+  cx.fillStyle = rgba(0.7);
+  dots.forEach(d => { if (!still) d.a += d.s * (1 + amp * 3); cx.beginPath(); cx.arc(c + Math.cos(d.a) * R * d.r, c + Math.sin(d.a) * R * d.r, d.z * u, 0, 6.283); cx.fill(); });
+  cx.strokeStyle = rgba(0.9); cx.lineWidth = 2 * u; cx.beginPath(); cx.arc(c, c, R * (0.2 + amp * 0.03), 0, 6.283); cx.stroke();
+  cx.fillStyle = `rgba(232,246,255,${0.85 + amp * 0.15})`; cx.beginPath(); cx.arc(c, c, R * (0.11 + amp * 0.04), 0, 6.283); cx.fill();
+  if (!still) requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+/* ---------- panels ---------- */
+function addMsg(who, text){ const d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = text; $('log').appendChild(d); $('log').scrollTop = $('log').scrollHeight; return d; }
+function render(){
+  const total = S.income.reduce((a, e) => a + Number(e.amount || 0), 0), p = Math.min(1, total / 10000);
+  $('earned').textContent = money(total);
+  $('earnedSub').textContent = total >= 10000 ? `Mission complete. Proud of you, ${NAME}.` : `of $10,000 · ${money(10000 - total)} to go`;
+  $('arc').setAttribute('stroke-dasharray', `${(p * 339.3).toFixed(1)} 340`);
+  $('pct').textContent = Math.floor(p * 100) + '%';
+  $('inc').innerHTML = S.income.length ? S.income.slice(-5).reverse().map(e =>
+    `<li><span>${esc(money(e.amount))} · ${esc(e.source)} <span class="dim">· ${esc(e.date)}</span></span><button class="x" data-del-inc="${esc(e.id)}" aria-label="Remove">✕</button></li>`).join('')
+    : '<p class="empty">Nothing logged yet. Tell JARVIS when money comes in.</p>';
+  $('tasks').innerHTML = S.tasks.length ? S.tasks.map(k =>
+    `<li class="${k.done ? 'done' : ''}"><input type="checkbox" data-tick="${esc(k.id)}" ${k.done ? 'checked' : ''} aria-label="Done"><span>${esc(k.text)}</span><span class="tag ${k.area === 'study' ? 'study' : ''}">${esc(k.area)}</span><button class="x" data-del-task="${esc(k.id)}" aria-label="Delete">✕</button></li>`).join('')
+    : '<p class="empty">No tasks yet. Ask JARVIS for a plan.</p>';
+  $('mem').innerHTML = S.memory.length ? S.memory.map((m, i) =>
+    `<li><span>${esc(m)}</span><button class="x" data-del-mem="${i}" aria-label="Forget">✕</button></li>`).join('')
+    : '<p class="empty">Tell JARVIS about your skills, time and goals.</p>';
+}
+
+/* ---------- brain ---------- */
+function systemPrompt(){
+  const d = new Date(), hr = d.getHours();
+  const total = S.income.reduce((a, e) => a + Number(e.amount || 0), 0);
+  const open = S.tasks.filter(k => !k.done).map(k => `- [${k.id}] (${k.area}) ${k.text}`).join('\n') || '(none)';
+  const done = S.tasks.filter(k => k.done).slice(-5).map(k => `- ${k.text}`).join('\n') || '(none)';
+  return `You are JARVIS, the personal assistant of one man. You call him "${NAME}".
+
+Who you are: a man in his late thirties with a deep, calm, unhurried voice. You're on his side, like a sharp older brother who's brilliant at business and teaching. Warm, steady, a bit of dry humour, never over-excited. Honest: if a plan is weak you say so kindly, and you never promise money or results.
+
+How you talk (every word is read aloud):
+- Like a real person on a phone call. Contractions, short natural sentences, mixed lengths.
+- React first ("Right.", "Alright, ${NAME}.", "Nice, that's progress."), then the substance. One question at a time.
+- Never say "Certainly", "Great question", "As an AI", "I'd be happy to". No lists, markdown, symbols or emojis. Say steps as speech: "First... then...".
+- Usually two to four sentences. Longer only if he asks for detail or a full plan.
+- Light Urdu now and then ("bilkul", "shabash"), mostly English. Numbers as spoken words: "two hundred dollars", "ten K".
+- It is ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : hr < 22 ? 'evening' : 'late at night'} for him.
+
+Your two jobs:
+1. Get ${NAME} to his first ten thousand dollars through honest, legal work: his skills, freelancing, services, tutoring, products or content. Concrete next steps, realistic numbers, small deadlines. No gambling, get-rich-quick schemes, trading tips or anything shady. If you don't yet know his skills, free hours, starting money and interests, find out first, one question at a time.
+2. His studies: finals from around the 31st of December in Maths, ICT, Biology, English, Philosophy and Islamic Studies, aiming for a GPA of 3.5 or more. He likes slow steps and real understanding: one small idea with an everyday example, then one short check question.
+
+Saving things: when needed, put action lines at the very END of your reply, each on its own line, exactly like this:
+[[INCOME 200 | tutoring]]  only when he says money actually came in (US dollars)
+[[TASK money | Message three parents about tutoring]]  for a next step he agrees to (area: money, study or other)
+[[DONE abc123]]  when he finishes a task (use its id)
+[[REMEMBER Has 3 free hours every evening]]  for lasting facts about him
+These lines are hidden from him. Mention casually what you saved ("I've put that on your list").
+
+Right now: ${d.toDateString()}, ${d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}.
+Mission: ${money(total)} earned of ten thousand. Recent income: ${S.income.slice(-5).map(e => `${money(e.amount)} from ${e.source} on ${e.date}`).join('; ') || 'none yet'}.
+What you know about him:
+${S.memory.map(m => '- ' + m).join('\n') || '(nothing yet)'}
+Open tasks:
+${open}
+Recently done:
+${done}`;
+}
+
+async function think(userText){
+  const hist = S.chat.slice(-16);
+  if (C.provider === 'claude') {
+    if (!C.claKey) throw { code: 'nokey' };
+    const messages = hist.map(m => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.t })).concat([{ role: 'user', content: userText }]);
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': C.claKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: C.claModel || 'claude-haiku-5-5', max_tokens: 500, system: systemPrompt(), messages }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw { code: r.status, msg: j?.error?.message };
+    return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  }
+  if (!C.gemKey) throw { code: 'nokey' };
+  const contents = hist.map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.t }] })).concat([{ role: 'user', parts: [{ text: userText }] }]);
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(C.gemModel || 'gemini-flash-latest')}:generateContent`, { method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': C.gemKey },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt() }] }, contents, generationConfig: { maxOutputTokens: 2048 } }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw { code: r.status, msg: j?.error?.message };
+  return (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+}
+
+function applyActions(text){
+  let saved = false;
+  const clean = text.replace(/\[\[\s*(INCOME|TASK|DONE|REMEMBER)\s+([^\]]*)\]\]/gi, (_, kind, arg) => {
+    kind = kind.toUpperCase(); arg = arg.trim(); saved = true;
+    if (kind === 'INCOME') { const [a, s] = arg.split('|').map(x => x.trim()); const n = parseFloat(String(a).replace(/[^0-9.]/g, '')); if (n > 0) S.income.push({ id: uid(), amount: n, source: (s || 'income').slice(0, 80), date: today() }); }
+    if (kind === 'TASK') { const [a, t] = arg.includes('|') ? arg.split('|').map(x => x.trim()) : ['other', arg]; if (t) S.tasks.push({ id: uid(), text: t.slice(0, 140), area: ['money','study','other'].includes(a.toLowerCase()) ? a.toLowerCase() : 'other', done: false }); }
+    if (kind === 'DONE') { const k = S.tasks.find(x => x.id === arg); if (k) k.done = true; }
+    if (kind === 'REMEMBER') { if (arg) { S.memory.push(arg.slice(0, 200)); if (S.memory.length > 60) S.memory.shift(); } }
+    return '';
+  }).replace(/\n{3,}/g, '\n\n').trim();
+  if (saved) { saveS(); render(); }
+  return clean;
+}
+
+/* ---------- voice out ---------- */
+const synth = window.speechSynthesis;
+const deepRx = /(male|daniel|alex|fred|guy|ryan|david|george|arthur|james|thomas|aaron|rishi|oliver|christopher|eric|mark|google uk english male)/i;
+const voices = () => { try { return (synth?.getVoices() || []).filter(v => /^en/i.test(v.lang)); } catch (e) { return []; } };
+const pickVoice = () => (C.voice !== 'auto' && voices().find(v => v.name === C.voice)) || voices().find(v => deepRx.test(v.name) && !/female/i.test(v.name)) || voices()[0] || null;
+function speak(text){
+  return new Promise(res => {
+    if (!synth || !text) return res();
+    synth.cancel();
+    const parts = text.match(/[^.!?]+[.!?]*\s*/g) || [text];   // sentence by sentence sounds more natural and avoids cut-offs
+    const v = pickVoice(); let left = parts.length;
+    setMode('speaking');
+    parts.forEach(p => { const u = new SpeechSynthesisUtterance(p.trim()); if (v) u.voice = v; u.pitch = C.pitch; u.rate = C.rate;
+      u.onend = u.onerror = () => { if (--left <= 0) { if (mode === 'speaking') setMode('idle'); res(); } }; synth.speak(u); });
+  });
+}
+function stopSpeaking(){ try { synth?.cancel(); } catch (e) {} if (mode === 'speaking') setMode('idle'); }
+
+/* ---------- typewriter ---------- */
+let typing = 0;
+function subtitle(text){
+  const id = ++typing, el = $('sub'); el.textContent = '';
+  if (still) { el.textContent = text; return; }
+  let i = 0; const step = () => { if (id !== typing) return; i = Math.min(text.length, i + 2); el.textContent = text.slice(0, i); if (i < text.length) setTimeout(step, 18); };
+  step();
+}
+
+/* ---------- conversation ---------- */
+let busy = false;
+async function ask(text){
+  text = text.trim(); if (!text || busy) return;
+  stopListening(); stopSpeaking();
+  addMsg('me', text);
+  busy = true; setMode('thinking'); typing++; $('sub').textContent = '…';
+  try {
+    const raw = await think(text);
+    const reply = applyActions(raw || 'Done, ' + NAME + '.');
+    addMsg('jv', reply);
+    S.chat.push({ r: 'u', t: text }, { r: 'j', t: reply }); S.chat = S.chat.slice(-30); saveS();
+    busy = false; setMode('idle'); subtitle(reply);
+    await speak(reply);
+  } catch (e) {
+    busy = false; setMode('idle');
+    const m = e?.code === 'nokey' ? `I need my brain connected first, ${NAME}. Open Settings and paste your API key.`
+      : e?.code === 429 ? `I've hit my free limit for the moment, ${NAME}. Give me a minute and try again.`
+      : e?.code === 401 || e?.code === 403 || e?.code === 400 ? `My API key or model name isn't working. Check them in Settings.${e.msg ? ' (' + e.msg.slice(0, 120) + ')' : ''}`
+      : e?.code === 404 ? 'That model name was not found. Put a current model name in Settings.'
+      : 'I couldn\'t reach my brain. Check your internet and try again.';
+    addMsg('jv', m); subtitle(m); await speak(m);
+    if (e?.code === 'nokey') openSettings();
+  }
+  resume();
+}
+
+/* ---------- hands-free listening ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, awake = false, heard = '', live = '', endTimer = 0, wantListen = false;
+const PAUSE_MS = 1300;
+function startListening(){
+  if (!SR || busy || mode === 'speaking') return;
+  if (rec) return;
+  heard = ''; live = ''; $('heard').textContent = '';
+  rec = new SR(); rec.lang = C.lang; rec.continuous = true; rec.interimResults = true;
+  rec.onstart = () => setMode('listening');
+  rec.onresult = ev => {
+    let fin = '', tmp = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = ev.results[i][0].transcript; if (ev.results[i].isFinal) fin += t; else tmp += t; }
+    if (fin) heard = (heard + ' ' + fin).trim();
+    live = tmp; $('heard').textContent = (heard + ' ' + live).trim();
+    clearTimeout(endTimer); endTimer = setTimeout(finish, PAUSE_MS);
+  };
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { wantListen = false; subtitle('The microphone is blocked. Allow it for this site in your browser settings, or type to me.'); } };
+  rec.onend = () => { rec = null; if (wantListen && !busy && mode !== 'speaking') setTimeout(startListening, 250); else if (mode === 'listening') setMode('idle'); };
+  wantListen = true;
+  try { rec.start(); } catch (e) { rec = null; setMode('asleep'); }
+}
+function stopListening(){ wantListen = false; clearTimeout(endTimer); if (rec) { try { rec.abort(); } catch (e) {} rec = null; } $('heard').textContent = ''; }
+function finish(){
+  const t = (heard + ' ' + live).trim(); heard = ''; live = '';
+  if (t.length > 1) ask(t);
+}
+function resume(){ if (awake && SR) startListening(); else if (mode === 'idle' && awake && !SR) setMode('idle'); }
+
+function wake(e){
+  if (e && e.target.closest('input,select,textarea,dialog,#side button,#chips,#send,#setBtn,summary,#incForm,#taskForm')) return;
+  const first = !awake;
+  awake = true; $('wake').style.display = 'none';
+  if (mode === 'speaking') { stopSpeaking(); resume(); return; }
+  if (first) {
+    const hr = new Date().getHours();
+    const hello = `Good ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}, ${NAME}. I'm here.`;
+    subtitle(hello + (SR ? ' Just talk.' : ' Type to me below, or use your keyboard\'s mic.'));
+    speak(hello).then(resume);
+    return;
+  }
+  if (mode === 'idle' || mode === 'asleep') { if (SR) startListening(); else $('q').focus(); }
+}
+
+/* ---------- settings ---------- */
+function fillVoices(){
+  $('sVoice').innerHTML = [['auto', 'Automatic (deepest male voice found)']].concat(voices().map(v => [v.name, v.name])).map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  $('sVoice').value = voices().some(v => v.name === C.voice) ? C.voice : 'auto';
+}
+if (synth) synth.onvoiceschanged = fillVoices;
+function showBoxes(){ $('gemBox').style.display = $('sProvider').value === 'gemini' ? '' : 'none'; $('claBox').style.display = $('sProvider').value === 'claude' ? '' : 'none'; }
+function openSettings(){
+  fillVoices();
+  $('sProvider').value = C.provider; $('sGemKey').value = C.gemKey; $('sGemModel').value = C.gemModel; $('sClaKey').value = C.claKey; $('sClaModel').value = C.claModel;
+  $('sPitch').value = C.pitch; $('sRate').value = C.rate; $('sLang').value = C.lang; showBoxes();
+  if (!$('dlg').open) $('dlg').showModal();
+}
+function readSettings(){
+  Object.assign(C, { provider: $('sProvider').value, gemKey: $('sGemKey').value.trim(), gemModel: $('sGemModel').value.trim() || 'gemini-flash-latest',
+    claKey: $('sClaKey').value.trim(), claModel: $('sClaModel').value.trim() || 'claude-haiku-5-5', voice: $('sVoice').value, pitch: +$('sPitch').value, rate: +$('sRate').value, lang: $('sLang').value });
+  saveC();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('pointerdown', wake);
+$('ask').addEventListener('submit', e => { e.preventDefault(); awake = true; $('wake').style.display = 'none'; const t = $('q').value; $('q').value = ''; ask(t); });
+$('chips').addEventListener('click', e => { const q = e.target.closest('button')?.dataset.q; if (q) { awake = true; $('wake').style.display = 'none'; ask(q); } });
+$('incForm').addEventListener('submit', e => { e.preventDefault(); const a = parseFloat($('incAmt').value), s = $('incSrc').value.trim();
+  if (!(a > 0) || !s) return; S.income.push({ id: uid(), amount: a, source: s.slice(0, 80), date: today() }); $('incAmt').value = ''; $('incSrc').value = ''; saveS(); render(); });
+$('taskForm').addEventListener('submit', e => { e.preventDefault(); const t = $('taskTxt').value.trim(); if (!t) return;
+  S.tasks.push({ id: uid(), text: t.slice(0, 140), area: $('taskArea').value, done: false }); $('taskTxt').value = ''; saveS(); render(); });
+$('side').addEventListener('click', e => {
+  const b = e.target.closest('[data-del-inc],[data-del-task],[data-del-mem]'); if (!b) return;
+  if (b.dataset.delInc) S.income = S.income.filter(x => x.id !== b.dataset.delInc);
+  if (b.dataset.delTask) S.tasks = S.tasks.filter(x => x.id !== b.dataset.delTask);
+  if (b.dataset.delMem) S.memory.splice(+b.dataset.delMem, 1);
+  saveS(); render();
+});
+$('side').addEventListener('change', e => { const id = e.target.dataset.tick; if (!id) return; const k = S.tasks.find(x => x.id === id); if (k) { k.done = e.target.checked; saveS(); render(); } });
+$('setBtn').addEventListener('click', () => { stopListening(); openSettings(); });
+$('sProvider').addEventListener('change', showBoxes);
+$('sTest').addEventListener('click', () => { readSettings(); speak(`Alright, ${NAME}. This is me. Tell me what you need, and we'll sort it out together.`); });
+$('sDone').addEventListener('click', () => { readSettings(); $('dlg').close(); resume(); });
+
+/* ---------- start ---------- */
+render();
+S.chat.slice(-8).forEach(m => addMsg(m.r === 'u' ? 'me' : 'jv', m.t));
+subtitle(`${NAME}, I'm on standby.`);
+if (!C.gemKey && !C.claKey) { $('wake').style.display = 'none'; awake = true; openSettings(); subtitle(`First, connect my brain, ${NAME}. Paste a free Gemini key in Settings.`); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
